@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="media/flet2.png" alt="Flet Preview" height="60">
+  <img src="flet2.png" alt="Flet Preview" height="60">
 </p>
 
 <p align="center">
