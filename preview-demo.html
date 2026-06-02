@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flet Preview — UI Demo</title>
+  <style>
+    /* Mimic VS Code dark theme */
+    :root {
+      --vscode-editor-background: #1e1e1e;
+      --vscode-editor-foreground: #d4d4d4;
+      --vscode-editorGroupHeader-tabsBackground: #252526;
+      --vscode-panel-border: #3c3c3c;
+      --vscode-button-secondaryBackground: #3c3c3c;
+      --vscode-button-secondaryForeground: #cccccc;
+      --vscode-button-secondaryHoverBackground: #505050;
+      --vscode-button-background: #0e639c;
+      --vscode-button-foreground: #ffffff;
+      --vscode-button-hoverBackground: #1177bb;
+      --vscode-errorForeground: #f48771;
+      --vscode-progressBar-background: #0098ff;
+      --vscode-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --vscode-font-size: 13px;
+      --tb-h: 38px;
+      --radius: 5px;
+    }
+
+    html, body { margin: 0; padding: 0; height: 100vh; background: #111; }
+
+    /* VS Code window chrome */
+    .vs-window {
+      max-width: 1200px;
+      margin: 30px auto;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,.7);
+      border: 1px solid #444;
+      height: 620px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .vs-title-bar {
+      background: #323233;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .dot-red   { width:12px;height:12px;border-radius:50%;background:#ff5f57; }
+    .dot-yellow{ width:12px;height:12px;border-radius:50%;background:#ffbd2e; }
+    .dot-green { width:12px;height:12px;border-radius:50%;background:#28c840; }
+    .vs-title { flex:1; text-align:center; font-size:12px; color:#888; font-family: system-ui; }
+
+    .vs-tabs {
+      background: #252526;
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid #3c3c3c;
+      flex-shrink: 0;
+    }
+    .tab {
+      padding: 6px 20px;
+      font-size: 12px;
+      font-family: system-ui;
+      color: #969696;
+      border-right: 1px solid #3c3c3c;
+      cursor: default;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tab.active {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      border-top: 1px solid #0e639c;
+    }
+
+    /* ── The actual extension panel ── */
+    .ext-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-family: var(--vscode-font-family);
+      font-size: var(--vscode-font-size);
+      color: var(--vscode-editor-foreground);
+      background: var(--vscode-editor-background);
+    }
+
+    #toolbar {
+      display: flex;
+      align-items: center;
+      height: var(--tb-h);
+      min-height: var(--tb-h);
+      padding: 0 8px;
+      gap: 6px;
+      background: var(--vscode-editorGroupHeader-tabsBackground);
+      border-bottom: 1px solid var(--vscode-panel-border);
+      user-select: none;
+    }
+    .tb-left  { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+    .tb-mid   { display: flex; align-items: center; gap: 3px; }
+    .tb-right { display: flex; align-items: center; gap: 3px; }
+    .sep { width:1px;height:18px;background:var(--vscode-panel-border);flex-shrink:0;margin:0 3px; }
+
+    .dot-status {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+      background: #4caf50; box-shadow: 0 0 5px #4caf5080;
+      transition: background .2s;
+    }
+    .file-name {
+      font-size: 12px; opacity: .85;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px;
+    }
+    .port-tag {
+      font-size: 10px; padding: 1px 6px; border-radius: 10px;
+      background: rgba(255,255,255,.08); opacity: .75; flex-shrink: 0;
+    }
+
+    .btn {
+      display: flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border: none; border-radius: var(--radius);
+      background: var(--vscode-button-secondaryBackground);
+      color: var(--vscode-button-secondaryForeground);
+      font-size: 11px; font-family: inherit;
+      cursor: pointer; white-space: nowrap;
+      transition: background .1s;
+    }
+    .btn:hover { background: var(--vscode-button-secondaryHoverBackground); }
+    .btn.active {
+      background: var(--vscode-button-background);
+      color: var(--vscode-button-foreground);
+    }
+    .btn.danger { color: var(--vscode-errorForeground); }
+
+    .ibtn {
+      display: flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; border: none; border-radius: var(--radius);
+      background: transparent; color: var(--vscode-editor-foreground);
+      font-size: 15px; cursor: pointer; opacity: .75;
+      transition: background .1s, opacity .1s;
+    }
+    .ibtn:hover { background: rgba(255,255,255,.1); opacity: 1; }
+
+    .zoom-val { font-size: 11px; min-width: 34px; text-align: center; opacity: .75; }
+
+    /* Content area */
+    #content {
+      flex: 1; display: flex;
+      align-items: flex-start; justify-content: center;
+      overflow: hidden; position: relative;
+      background: var(--vscode-editor-background);
+    }
+
+    #frame-wrap {
+      width: 100%; height: 100%;
+      display: flex; align-items: flex-start; justify-content: center;
+      overflow: auto;
+    }
+
+    #preview-frame {
+      border: none; background: #fff; flex-shrink: 0;
+      transition: width .25s ease, box-shadow .25s ease, border-radius .25s ease;
+    }
+    #preview-frame.full   { width: 100%; height: 100%; }
+    #preview-frame.phone  { width: 390px;  min-height: 100%; box-shadow: 0 4px 24px rgba(0,0,0,.5); border-radius: 10px; }
+    #preview-frame.tablet { width: 768px;  min-height: 100%; box-shadow: 0 4px 24px rgba(0,0,0,.5); border-radius: 10px; }
+
+    /* Demo Flet app placeholder */
+    .flet-demo {
+      width: 100%; height: 100%; background: #fff;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 20px; color: #333;
+      font-family: system-ui;
+    }
+    .flet-demo h2 { margin: 0; font-size: 22px; }
+    .flet-demo p  { margin: 0; font-size: 14px; color: #666; }
+    .flet-demo button {
+      padding: 10px 24px; background: #6200ea; color: #fff;
+      border: none; border-radius: 6px; font-size: 14px; cursor: pointer;
+    }
+
+    /* Status bar strip */
+    .status-bar {
+      background: #0e639c;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      font-size: 11px;
+      font-family: system-ui;
+      color: #fff;
+      flex-shrink: 0;
+      gap: 20px;
+    }
+    .sb-item { display: flex; align-items: center; gap: 4px; cursor: pointer; opacity: .85; }
+    .sb-item:hover { opacity: 1; }
+    .sb-right { margin-left: auto; }
+
+    /* Scenario toggle buttons */
+    .scenarios {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px;
+      background: #111;
+      flex-wrap: wrap;
+    }
+    .sc-btn {
+      padding: 6px 16px;
+      border: 1px solid #444;
+      border-radius: 20px;
+      background: #222;
+      color: #ccc;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: system-ui;
+      transition: all .15s;
+    }
+    .sc-btn:hover, .sc-btn.active { background: #0e639c; color: #fff; border-color: #0e639c; }
+
+    /* Loading state */
+    #loading {
+      display: none; flex-direction: column;
+      align-items: center; gap: 14px; width: 100%;
+      justify-content: center; height: 100%;
+    }
+    .spinner {
+      width: 34px; height: 34px;
+      border: 3px solid rgba(255,255,255,.1);
+      border-top-color: #0098ff;
+      border-radius: 50%;
+      animation: spin .75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-msg { font-size: 13px; opacity: .65; }
+
+    /* Error state */
+    #error-card {
+      display: none; flex-direction: column;
+      align-items: center; gap: 12px;
+      max-width: 420px; padding: 28px 24px;
+      text-align: center; margin: auto;
+    }
+    .big-icon  { font-size: 38px; }
+    .card-title { font-size: 15px; font-weight: 600; color: var(--vscode-errorForeground); }
+    .error-box {
+      width: 100%; font-size: 11.5px;
+      font-family: monospace;
+      background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08);
+      border-radius: 5px; padding: 8px 12px; word-break: break-all;
+      text-align: left; opacity: .8;
+    }
+
+    /* Stopped state */
+    #stopped-card {
+      display: none; flex-direction: column;
+      align-items: center; gap: 12px; text-align: center; margin: auto;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Scenario toggle -->
+<div class="scenarios">
+  <span style="color:#888;font-family:system-ui;font-size:12px;align-self:center;">Preview state:</span>
+  <button class="sc-btn" onclick="setScenario('loading')">⏳ Loading</button>
+  <button class="sc-btn active" onclick="setScenario('ready')">✅ Ready (Desktop)</button>
+  <button class="sc-btn" onclick="setScenario('phone')">📱 Ready (Phone)</button>
+  <button class="sc-btn" onclick="setScenario('tablet')">⬜ Ready (Tablet)</button>
+  <button class="sc-btn" onclick="setScenario('error')">⚠️ Error</button>
+  <button class="sc-btn" onclick="setScenario('stopped')">⏹ Stopped</button>
+</div>
+
+<!-- VS Code window chrome -->
+<div class="vs-window">
+  <div class="vs-title-bar">
+    <div class="dot-red"></div>
+    <div class="dot-yellow"></div>
+    <div class="dot-green"></div>
+    <span class="vs-title">main.py — VS Code</span>
+  </div>
+  <div class="vs-tabs">
+    <div class="tab">main.py</div>
+    <div class="tab active">🔴 Flet: main.py</div>
+  </div>
+
+  <!-- Extension webview panel -->
+  <div class="ext-panel">
+
+    <!-- TOOLBAR -->
+    <div id="toolbar">
+      <div class="tb-left">
+        <div class="dot-status" id="status-dot"></div>
+        <span class="file-name">main.py</span>
+        <span class="port-tag" id="port-tag">:8550</span>
+      </div>
+
+      <div class="tb-mid" id="device-buttons">
+        <button class="btn" id="dev-phone"  onclick="switchDevice('phone')" title="Phone – 390px">📱 Phone</button>
+        <button class="btn" id="dev-tablet" onclick="switchDevice('tablet')" title="Tablet – 768px">⬜ Tablet</button>
+        <button class="btn active" id="dev-full" onclick="switchDevice('full')" title="Desktop">🖥 Desktop</button>
+      </div>
+
+      <div class="tb-right">
+        <button class="ibtn" id="zout" onclick="changeZoom(-25)" title="Zoom out">−</button>
+        <span class="zoom-val" id="zval">100%</span>
+        <button class="ibtn" id="zin"  onclick="changeZoom(+25)" title="Zoom in">+</button>
+        <div class="sep"></div>
+        <button class="btn" id="btn-reload" title="Restart preview">↺ Reload</button>
+        <button class="btn" id="btn-ext" title="Open in browser">↗ Browser</button>
+        <button class="btn danger" id="btn-stop" title="Stop">■ Stop</button>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div id="content">
+      <!-- Ready: iframe wrapper -->
+      <div id="frame-wrap">
+        <div id="preview-frame" class="full">
+          <div class="flet-demo">
+            <h2>🐦 My Flet App</h2>
+            <p>Running on http://localhost:8550</p>
+            <button onclick="alert('Button clicked!')">Click Me</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div id="loading">
+        <div class="spinner"></div>
+        <div class="loading-msg">Starting Flet app…</div>
+      </div>
+
+      <!-- Error -->
+      <div id="error-card">
+        <div class="big-icon">⚠️</div>
+        <div class="card-title">Failed to start Flet</div>
+        <div class="error-box">ModuleNotFoundError: No module named 'flet'<br><br>Hint: run <code>pip install flet</code> and try again.</div>
+        <button class="btn" style="background:#0e639c;color:#fff" onclick="setScenario('loading');setTimeout(()=>setScenario('ready'),1500)">↺ Try Again</button>
+      </div>
+
+      <!-- Stopped -->
+      <div id="stopped-card">
+        <div class="big-icon" style="opacity:.45">⏹</div>
+        <div class="card-title" style="font-size:15px;font-weight:600">Preview stopped</div>
+        <div style="font-size:13px;opacity:.55">Click Reload to start again</div>
+        <button class="btn" style="background:#0e639c;color:#fff;margin-top:4px" onclick="setScenario('loading');setTimeout(()=>setScenario('ready'),1500)">▶ Restart Preview</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status bar -->
+  <div class="status-bar">
+    <span class="sb-item">⎇ main</span>
+    <span class="sb-item">🐍 Python 3.11.0</span>
+    <span class="sb-item sb-right" id="sb-flet">▶ Flet :8550</span>
+  </div>
+</div>
+
+<script>
+  let zoom = 100;
+  let currentDevice = 'full';
+
+  function setScenario(s) {
+    document.querySelectorAll('.sc-btn').forEach(b => b.classList.remove('active'));
+    event?.target?.classList?.add('active');
+
+    const dot = document.getElementById('status-dot');
+    const portTag = document.getElementById('port-tag');
+    const frameWrap = document.getElementById('frame-wrap');
+    const loading = document.getElementById('loading');
+    const errorCard = document.getElementById('error-card');
+    const stoppedCard = document.getElementById('stopped-card');
+    const deviceButtons = document.getElementById('device-buttons');
+    const zout = document.getElementById('zout');
+    const zin = document.getElementById('zin');
+    const zval = document.getElementById('zval');
+    const btnExt = document.getElementById('btn-ext');
+    const btnStop = document.getElementById('btn-stop');
+    const sbFlet = document.getElementById('sb-flet');
+
+    // Hide all
+    [frameWrap, loading, errorCard, stoppedCard].forEach(el => el.style.display = 'none');
+    portTag.style.display = 'none';
+    deviceButtons.style.opacity = '1';
+    deviceButtons.style.pointerEvents = 'auto';
+    btnStop.disabled = false;
+    btnExt.style.display = '';
+    [zout, zin, zval].forEach(el => el.style.display = '');
+
+    switch(s) {
+      case 'loading':
+        dot.style.background = '#ffb300';
+        dot.style.boxShadow = '0 0 5px #ffb30080';
+        loading.style.display = 'flex';
+        deviceButtons.style.opacity = '0.35';
+        deviceButtons.style.pointerEvents = 'none';
+        btnStop.disabled = true;
+        btnExt.style.display = 'none';
+        [zout, zin, zval].forEach(el => el.style.display = 'none');
+        sbFlet.style.display = 'none';
+        break;
+
+      case 'ready':
+      case 'phone':
+      case 'tablet':
+        dot.style.background = '#4caf50';
+        dot.style.boxShadow = '0 0 5px #4caf5080';
+        portTag.style.display = '';
+        frameWrap.style.display = 'flex';
+        sbFlet.style.display = '';
+        const dev = s === 'ready' ? 'full' : s;
+        switchDevice(dev, true);
+        // Highlight correct device button
+        ['full','phone','tablet'].forEach(d => {
+          document.getElementById('dev-'+d).classList.toggle('active', d === dev);
+        });
+        break;
+
+      case 'error':
+        dot.style.background = 'var(--vscode-errorForeground, #f44)';
+        dot.style.boxShadow = 'none';
+        errorCard.style.display = 'flex';
+        deviceButtons.style.opacity = '0.35';
+        deviceButtons.style.pointerEvents = 'none';
+        btnExt.style.display = 'none';
+        [zout, zin, zval].forEach(el => el.style.display = 'none');
+        sbFlet.style.display = 'none';
+        break;
+
+      case 'stopped':
+        dot.style.background = '#555';
+        dot.style.boxShadow = 'none';
+        stoppedCard.style.display = 'flex';
+        deviceButtons.style.opacity = '0.35';
+        deviceButtons.style.pointerEvents = 'none';
+        btnStop.disabled = true;
+        btnExt.style.display = 'none';
+        [zout, zin, zval].forEach(el => el.style.display = 'none');
+        sbFlet.style.display = 'none';
+        break;
+    }
+  }
+
+  function switchDevice(dev, skipButtonUpdate) {
+    currentDevice = dev;
+    const frame = document.getElementById('preview-frame');
+    frame.className = dev;
+    if (!skipButtonUpdate) {
+      ['full','phone','tablet'].forEach(d => {
+        document.getElementById('dev-'+d)?.classList.toggle('active', d === dev);
+      });
+    }
+  }
+
+  function changeZoom(delta) {
+    zoom = Math.max(25, Math.min(200, zoom + delta));
+    const frame = document.getElementById('preview-frame');
+    frame.style.zoom = zoom / 100;
+    document.getElementById('zval').textContent = zoom + '%';
+    document.getElementById('zout').disabled = zoom <= 25;
+    document.getElementById('zin').disabled  = zoom >= 200;
+  }
+
+  // Init
+  setScenario('ready');
+</script>
+</body>
+</html>
