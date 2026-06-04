@@ -1,0 +1,139 @@
+{
+  "name": "flet-preview",
+  "displayName": "Flet Preview",
+  "description": "Preview Flet apps directly inside VS Code — no more context switching.",
+  "version": "1.0.0",
+  "publisher": "meet2147",
+  "icon": "flet2.png",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Other", "Debuggers"],
+  "keywords": ["flet", "python", "preview", "flutter", "web"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/meet2147/flet-preview"
+  },
+  "activationEvents": ["onLanguage:python"],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "flet-preview.startPreview",
+        "title": "Start Preview",
+        "icon": "$(play)",
+        "category": "Flet"
+      },
+      {
+        "command": "flet-preview.stopPreview",
+        "title": "Stop Preview",
+        "icon": "$(debug-stop)",
+        "category": "Flet"
+      },
+      {
+        "command": "flet-preview.reloadPreview",
+        "title": "Reload Preview",
+        "icon": "$(refresh)",
+        "category": "Flet"
+      },
+      {
+        "command": "flet-preview.openInBrowser",
+        "title": "Open in External Browser",
+        "icon": "$(link-external)",
+        "category": "Flet"
+      },
+      {
+        "command": "flet-preview.showOutput",
+        "title": "Show Output",
+        "category": "Flet"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "flet-preview.startPreview",
+          "when": "resourceLangId == python",
+          "group": "navigation@1"
+        },
+        {
+          "command": "flet-preview.reloadPreview",
+          "when": "resourceLangId == python && flet-preview.isRunning",
+          "group": "navigation@2"
+        },
+        {
+          "command": "flet-preview.stopPreview",
+          "when": "resourceLangId == python && flet-preview.isRunning",
+          "group": "navigation@3"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "flet-preview.startPreview",
+          "when": "resourceLangId == python"
+        },
+        {
+          "command": "flet-preview.stopPreview",
+          "when": "flet-preview.isRunning"
+        },
+        {
+          "command": "flet-preview.reloadPreview",
+          "when": "flet-preview.isRunning"
+        },
+        {
+          "command": "flet-preview.openInBrowser",
+          "when": "flet-preview.isRunning"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Flet Preview",
+      "properties": {
+        "flet-preview.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the Python interpreter. Leave empty to auto-detect or use the Python extension's active interpreter."
+        },
+        "flet-preview.port": {
+          "type": "number",
+          "default": 0,
+          "description": "Port for the Flet web server. 0 means pick a free port automatically."
+        },
+        "flet-preview.host": {
+          "type": "string",
+          "default": "localhost",
+          "description": "Hostname for the Flet web server."
+        },
+        "flet-preview.autoReload": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically restart the preview when any Python file in the workspace is saved."
+        },
+        "flet-preview.startupTimeout": {
+          "type": "number",
+          "default": 30,
+          "description": "Maximum seconds to wait for Flet to become ready before reporting a timeout error."
+        },
+        "flet-preview.useFletCli": {
+          "type": "boolean",
+          "default": true,
+          "description": "Use the `flet` CLI directly. When false, runs `python -m flet run` instead."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "compile": "webpack",
+    "watch": "webpack --watch",
+    "package": "webpack --mode production --devtool hidden-source-map"
+  },
+  "devDependencies": {
+    "@types/node": "18.x",
+    "@types/vscode": "^1.85.0",
+    "ts-loader": "^9.5.1",
+    "typescript": "^5.4.5",
+    "webpack": "^5.91.0",
+    "webpack-cli": "^5.1.4"
+  }
+}
